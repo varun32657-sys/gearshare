@@ -67,7 +67,7 @@ ITEMS = [
      ["iihXfbL342c"]),
     ("mei", "Music", "Yamaha acoustic guitar", "good", 0, 14,
      "Full-size steel-string acoustic, recently restrung. Soft case, capo and a few picks included. Good for beginners and campfires.",
-     ["b57RqS-nQ1c", "CC7avUChQNU"]),
+     ["CC7avUChQNU"]),
     ("jordan", "Audio", "Portable Bluetooth speaker", "like_new", 0, 4,
      "Loud, waterproof, 12-hour battery. Great for a picnic, a club event or the beach at Sandpoint.",
      ["eeEsmrTVH7Q"]),
@@ -83,18 +83,37 @@ PALETTE = [((15, 58, 90), (22, 77, 117)), ((46, 125, 91), (23, 80, 58)), ((122, 
            ((60, 50, 110), (100, 80, 160)), ((150, 50, 40), (200, 90, 60))]
 
 
-def fetch_unsplash(photo_id, timeout=25):
-    """Download a high-quality (2000px, q=90) JPEG from Unsplash."""
-    ua = {"User-Agent": "Mozilla/5.0 (GearShare demo seeder)"}
-    req = urllib.request.Request(f"https://unsplash.com/photos/{photo_id}/download?force=true", headers=ua)
+# Unsplash photo id -> image path on Unsplash's CDN (images.unsplash.com)
+UNSPLASH_CDN = {
+    "-GNm6Wvycbk": "photo-1516946870798-f970a32afc8c",
+    "04NBxFnIdcA": "photo-1554369921-6035e1d53f63",
+    "y8Ngwq34_Ak": "photo-1504280390367-361c6d9f38f4",
+    "4nroX3oc5FY": "photo-1570430877436-255a2c39145c",
+    "CuDoRFyTkAQ": "photo-1504148455328-c376907d081c",
+    "ILBrHd6PFJA": "photo-1593307315564-c96172dc89dc",
+    "3QgsKWsFgEY": "photo-1603084612224-a9c222bbe75b",
+    "F7OyKJqMTqg": "photo-1724047314116-de588bcd8c8c",
+    "THS20jt569k": "photo-1652423927192-e5737424bf6e",
+    "iihXfbL342c": "photo-1728771175581-3cb1e21fac92",
+    "CC7avUChQNU": "photo-1589471861110-1144cd568519",
+    "eeEsmrTVH7Q": "photo-1549400854-b4300f444934",
+    "EJU7A__krX0": "photo-1645651964715-d200ce0939cc",
+}
+
+
+def fetch_unsplash(photo_id, timeout=30):
+    """Download a high-quality (2000px wide, q=90) JPEG straight from Unsplash's image CDN."""
+    path = UNSPLASH_CDN[photo_id]
+    url = f"https://images.unsplash.com/{path}?w=2000&q=90&fm=jpg&fit=max"
+    req = urllib.request.Request(url, headers={
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36",
+        "Accept": "image/avif,image/webp,image/jpeg,image/*;q=0.8",
+    })
     with urllib.request.urlopen(req, timeout=timeout) as resp:
-        final = resp.geturl()
-        if "images.unsplash.com" not in final:
-            return resp.read()
-    sep = "&" if "?" in final else "?"
-    req = urllib.request.Request(f"{final}{sep}w=2000&q=90&fm=jpg", headers=ua)
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
-        return resp.read()
+        data = resp.read()
+    if len(data) < 10_000:
+        raise ValueError("response too small to be a photo")
+    return data
 
 
 def placeholder(title, idx):
@@ -192,7 +211,7 @@ class Command(BaseCommand):
                             self.stdout.write(self.style.SUCCESS(" ok"))
                         except Exception as e:
                             failed += 1
-                            self.stdout.write(self.style.WARNING(f" failed ({e.__class__.__name__}); using placeholder"))
+                            self.stdout.write(self.style.WARNING(f" failed ({e}); using placeholder"))
                 data = data or placeholder(title, idx + pos)
                 ItemImage.create_from_upload(item, SimpleUploadedFile(f"{item.slug}-{pos}.jpg", data, "image/jpeg"), position=pos)
             Item.objects.filter(pk=item.pk).update(created=timezone.now() - timedelta(days=len(ITEMS) - idx, hours=random.randint(0, 20)))
@@ -279,9 +298,9 @@ class Command(BaseCommand):
 
         # Notifications for the main demo account
         P = U["pratyush"]
-        notify(P, "Alex Morgan wants to borrow Portable 1080p projector", body=f"{p1.start_date:%b %-d} – {p1.end_date:%b %-d}",
+        notify(P, "Alex Morgan wants to borrow Portable 1080p projector", body=f"{p1.start_date:%b} {p1.start_date.day} – {p1.end_date:%b} {p1.end_date.day}",
                url=p1.get_absolute_url(), kind=Notification.Kind.REQUEST, actor=U["alex"])
-        notify(P, "Mei Lin wants to borrow Portable 1080p projector", body=f"{p2.start_date:%b %-d} – {p2.end_date:%b %-d}",
+        notify(P, "Mei Lin wants to borrow Portable 1080p projector", body=f"{p2.start_date:%b} {p2.start_date.day} – {p2.end_date:%b} {p2.end_date.day}",
                url=p2.get_absolute_url(), kind=Notification.Kind.REQUEST, actor=U["mei"])
         notify(P, "Your request for 2-person backpacking tent was approved", body="Pick it up at Odette atrium.",
                url=ap.get_absolute_url(), kind=Notification.Kind.APPROVED, actor=U["jordan"])

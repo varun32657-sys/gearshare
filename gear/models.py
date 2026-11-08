@@ -119,11 +119,11 @@ class Item(models.Model):
         if not self.is_active:
             return ("hidden", "Hidden")
         if self.current_loan:
-            return ("out", f"Out until {self.current_loan.end_date:%b %-d}")
+            return ("out", f"Out until {self.current_loan.end_date:%b} {self.current_loan.end_date.day}")
         if self.available_to < today:
             return ("ended", "No longer available")
         if self.available_from > today:
-            return ("soon", f"From {self.available_from:%b %-d}")
+            return ("soon", f"From {self.available_from:%b} {self.available_from.day}")
         return ("free", "Available now")
 
 
@@ -244,7 +244,7 @@ class LoanRequest(models.Model):
                 item = self.item
                 if self.start_date < item.available_from or self.end_date > item.available_to:
                     errors["start_date"] = (
-                        f"This item is only available {item.available_from:%b %-d} – {item.available_to:%b %-d, %Y}."
+                        f"This item is only available {item.available_from:%b} {item.available_from.day} – {item.available_to:%b} {item.available_to.day}, {item.available_to.year}."
                     )
                 elif self.days > item.max_days:
                     errors["end_date"] = f"The owner lends this for up to {item.max_days} days at a time."

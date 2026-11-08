@@ -290,9 +290,9 @@ def request_loan(request, slug):
         loan = form.save()
         url = loan.get_absolute_url()
         log_activity(request.user, Activity.Verb.REQUESTED,
-                     f"Requested “{item.title}” for {loan.start_date:%b %-d}–{loan.end_date:%b %-d}", target=loan, request=request)
+                     f"Requested “{item.title}” for {loan.start_date:%b} {loan.start_date.day}–{loan.end_date:%b} {loan.end_date.day}", target=loan, request=request)
         notify(item.owner, f"{request.user.get_full_name() or request.user.username} wants to borrow {item.title}",
-               body=f"{loan.start_date:%b %-d} – {loan.end_date:%b %-d} ({loan.days} days)", url=url,
+               body=f"{loan.start_date:%b} {loan.start_date.day} – {loan.end_date:%b} {loan.end_date.day} ({loan.days} days)", url=url,
                kind=Notification.Kind.REQUEST, actor=request.user)
         if loan.message:
             Message.objects.create(loan=loan, sender=request.user, body=loan.message)
@@ -370,13 +370,13 @@ def loan_action(request, pk, action):
     lines = {
         "approve": (f"Approved {loan.borrower.username}'s request for “{item.title}”",
                     loan.borrower, f"Your request for {item.title} was approved", Notification.Kind.APPROVED,
-                    f"Pick it up at {item.pickup_location} on {loan.start_date:%b %-d}."),
+                    f"Pick it up at {item.pickup_location} on {loan.start_date:%b} {loan.start_date.day}."),
         "decline": (f"Declined {loan.borrower.username}'s request for “{item.title}”",
                     loan.borrower, f"Your request for {item.title} was declined", Notification.Kind.DECLINED,
                     loan.owner_note or "Try other dates or a similar item."),
         "pickup": (f"Handed “{item.title}” to {loan.borrower.username}",
                    loan.borrower, f"Enjoy the {item.title}", Notification.Kind.SYSTEM,
-                   f"Please return it by {loan.end_date:%a %b %-d}."),
+                   f"Please return it by {loan.end_date:%a %b} {loan.end_date.day}."),
         "return": (f"Marked “{item.title}” returned by {loan.borrower.username}",
                    loan.borrower, f"{item.title} marked as returned", Notification.Kind.RETURNED,
                    "Thanks for borrowing responsibly. Leave a review for the owner."),

@@ -25,7 +25,7 @@ class Command(BaseCommand):
                 recipients = [loan.borrower]
             elif loan.end_date < today:
                 title = f"{loan.item.title} is overdue"
-                body = f"It was due {loan.end_date:%b %-d}. Use the loan thread to agree a return time."
+                body = f"It was due {loan.end_date:%b} {loan.end_date.day}. Use the loan thread to agree a return time."
                 recipients = [loan.borrower, loan.item.owner]
             else:
                 continue
