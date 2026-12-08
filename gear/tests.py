@@ -1,3 +1,4 @@
+# Due-date reminders management command (Varun Kumar Cheemalapati)
 """
 Run with:  python manage.py test
 Covers each feature: register, login (username/email, remember me), forgot password,
