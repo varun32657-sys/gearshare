@@ -1,3 +1,4 @@
+# Image pipeline: rotation fix, resize, thumbnail (Paramveer Singh)
 """
 Image pipeline that keeps uploaded photos looking good:
 
